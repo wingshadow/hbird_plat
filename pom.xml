@@ -8,8 +8,8 @@
     <artifactId>hbird</artifactId>
     <version>1.0.0</version>
 
-    <name>gas</name>
-    <description>燃气监测平台</description>
+    <name>hbird-plat</name>
+    <description>开发框架平台</description>
     
     <properties>
         <hbird.version>1.0.0</hbird.version>

@@ -13,8 +13,8 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @EnableAsync
 @EnableSpringUtil
 @SpringBootApplication(scanBasePackages = "com.hbird")
-public class GasApplication {
+public class HbirdApplication {
     public static void main(String[] args) {
-        SpringApplication.run(GasApplication.class, args);
+        SpringApplication.run(HbirdApplication.class, args);
     }
 }
