@@ -1,0 +1,133 @@
+package ${packageName}.controller;
+
+import ${basePackage}.common.annotation.Log;
+import ${basePackage}.common.annotation.RepeatSubmit;
+import ${basePackage}.common.core.controller.BaseController;
+import ${basePackage}.common.core.domain.AjaxResult;
+import ${basePackage}.common.enums.BusinessType;
+import ${basePackage}.common.utils.poi.ExcelUtil;
+#if($table.crud || $table.sub)
+import ${basePackage}.common.core.page.TableDataInfo;
+#end
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import ${packageName}.domain.${ClassName};
+import ${packageName}.service.I${ClassName}Service;
+
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+
+/**
+ * ${functionName}
+ *
+ * @author ${author}
+ * @date ${datetime}
+ */
+@Api(tags = "${functionName}")
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/${moduleName}/${businessName}")
+public class ${ClassName}Controller extends BaseController {
+
+    private final I${ClassName}Service ${className}Service;
+
+#if($table.crud || $table.sub)
+    /**
+     * 获取${functionName}分页列表
+     */
+    @ApiOperation("获取${functionName}分页列表")
+    @PreAuthorize("@ss.hasPermi('${permissionPrefix}:query')")
+    @GetMapping("/page")
+    public AjaxResult<TableDataInfo<${ClassName}>> page(${ClassName} entity) {
+        startPage();
+        List<${ClassName}> list = ${className}Service.queryList(entity);
+        return success(getDataTable(list));
+    }
+#end
+
+    /**
+     * 获取${functionName}列表
+     */
+    @ApiOperation("获取${functionName}列表")
+    @PreAuthorize("@ss.hasPermi('${permissionPrefix}:query')")
+    @GetMapping("/list")
+    public AjaxResult<List<${ClassName}>> list(${ClassName} entity) {
+        return success(${className}Service.queryList(entity));
+    }
+
+    /**
+     * 获取${functionName}详情
+     */
+    @ApiOperation("获取${functionName}详情")
+    @ApiParam(name = "id", value = "编号", required = true)
+    @PreAuthorize("@ss.hasPermi('${permissionPrefix}:query')")
+    @GetMapping("/{id}")
+    public AjaxResult<${ClassName}> get(@PathVariable Long id) {
+        return success(${className}Service.queryById(id));
+    }
+
+    /**
+     * 新增${functionName}
+     */
+    @ApiOperation("新增${functionName}")
+    @PreAuthorize("@ss.hasPermi('${permissionPrefix}:create')")
+    @Log(title = "${functionName}", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping("/create")
+    public AjaxResult<Boolean> create(@Validated @RequestBody ${ClassName} entity) {
+        return toAjax(${className}Service.insert(entity));
+    }
+
+    /**
+     * 修改${functionName}
+     */
+    @ApiOperation("修改${functionName}")
+    @PreAuthorize("@ss.hasPermi('${permissionPrefix}:update')")
+    @Log(title = "${functionName}", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/update")
+    public AjaxResult<Boolean> update(@Validated @RequestBody ${ClassName} entity) {
+        return toAjax(${className}Service.update(entity));
+    }
+
+    /**
+     * 删除${functionName}
+     */
+    @ApiOperation("删除${functionName}")
+    @ApiParam(name = "id", value = "编号", required = true)
+    @PreAuthorize("@ss.hasPermission('${permissionPrefix}:delete')")
+    @Log(title = "${functionName}", businessType = BusinessType.DELETE)
+    @DeleteMapping("/delete")
+    public AjaxResult<Boolean> delete(@RequestParam Long id) {
+        return toAjax(${className}Service.deleteById(id));
+    }
+
+    /**
+     * 批量删除${functionName}
+     */
+    @ApiOperation("批量删除${functionName}")
+    @PreAuthorize("@ss.hasPermi('${permissionPrefix}:delete')")
+    @Log(title = "${functionName}", businessType = BusinessType.DELETE)
+    @DeleteMapping("/delete-list")
+    public AjaxResult<Boolean> deleteList(@RequestParam List<Long> ids) {
+        return toAjax(${className}Service.deleteByIds(ids));
+    }
+
+    /**
+     * 导出${functionName}
+     */
+    @ApiOperation("导出${functionName} Excel")
+    @PreAuthorize("@ss.hasPermi('${permissionPrefix}:export')")
+    @Log(title = "${functionName}", businessType = BusinessType.EXPORT)
+    @GetMapping("/export-excel")
+    public void exportExcel(@Validated ${ClassName} entity, HttpServletResponse response) {
+        List<${ClassName}> list = ${className}Service.queryList(entity);
+        ExcelUtil<${ClassName}> util = new ExcelUtil<>(${ClassName}.class);
+        util.exportExcel(response, list, "${functionName}");
+    }
+}

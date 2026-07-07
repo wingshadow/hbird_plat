@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备控制中心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        success: '#52C41A',
+                        warning: '#FAAD14',
+                        danger: '#FF4D4F',
+                        dark: '#1D2129',
+                        light: '#F2F3F5'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+            .btn-effect {
+                transition: all 0.2s ease;
+            }
+            .btn-effect:hover {
+                transform: translateY(-2px);
+            }
+            .input-focus {
+                @apply focus:ring-2 focus:ring-primary/30 focus:border-primary;
+            }
+            .loading {
+                animation: spin 1s linear infinite;
+            }
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+            .gas-indicator {
+                transition: all 0.3s ease;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+<!-- 顶部导航 -->
+<header class="bg-white shadow-sm fixed top-0 left-0 right-0 z-50">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+            <i class="fa fa-microchip text-primary text-2xl"></i>
+            <h1 class="text-xl font-bold text-dark">设备控制中心</h1>
+        </div>
+        <div class="text-sm text-gray-500" id="connectionStatus">
+            <i class="fa fa-circle text-gray-300 mr-1"></i>
+            <span>等待数据...</span>
+        </div>
+    </div>
+</header>
+
+<!-- 主内容区 -->
+<main class="container mx-auto px-4 pt-20 pb-10">
+    <!-- 设备信息输入 -->
+    <div class="bg-white rounded-lg p-6 mb-6 card-shadow">
+        <h2 class="text-lg font-semibold mb-4 flex items-center">
+            <i class="fa fa-microchip text-primary mr-2"></i>设备信息
+        </h2>
+        <div class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1">
+                <label for="imei" class="block text-sm font-medium text-gray-700 mb-1">设备IMEI号</label>
+                <input type="text" id="imei" placeholder="请输入设备IMEI" value="860843080905682"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none" readonly>
+            </div>
+            <div class="flex items-end">
+                <button id="startMonitor" class="bg-primary text-white px-6 py-2 rounded-lg btn-effect flex items-center">
+                    <i class="fa fa-play mr-2"></i>开始监控
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 实时数据展示区 -->
+    <div class="bg-white rounded-lg p-6 mb-6 card-shadow">
+        <h2 class="text-lg font-semibold mb-4 flex items-center">
+            <i class="fa fa-line-chart text-primary mr-2"></i>实时气体浓度数据
+        </h2>
+        <div id="realTimeData" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <!-- 气体浓度卡片将动态生成在这里 -->
+            <div class="col-span-1 md:col-span-5 text-center py-8 text-gray-500">
+                <i class="fa fa-clock-o text-3xl mb-2"></i>
+                <p>点击"开始监控"按钮获取数据...</p>
+            </div>
+        </div>
+        <div class="mt-4 text-sm text-gray-500">
+            <p>最后更新时间: <span id="lastUpdateTime">从未更新</span></p>
+            <p>设备版本: <span id="deviceVersion">未知</span></p>
+            <p>当前设备: <span id="currentDeviceImei">未指定</span></p>
+        </div>
+    </div>
+
+    <!-- 功能卡片区域 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- 配置查询 -->
+        <div class="bg-white rounded-lg p-6 card-shadow">
+            <h2 class="text-lg font-semibold mb-4 flex items-center">
+                <i class="fa fa-search text-primary mr-2"></i>配置查询
+            </h2>
+            <button id="configGet" class="w-full bg-primary text-white px-4 py-2 rounded-lg btn-effect flex items-center justify-center">
+                <i class="fa fa-download mr-2"></i>获取设备配置
+            </button>
+            <div id="configResult" class="mt-4 p-4 bg-light rounded-lg hidden">
+                <h3 class="font-medium mb-2 text-dark">配置信息：</h3>
+                <pre class="text-sm text-gray-700 overflow-x-auto max-h-60"></pre>
+            </div>
+        </div>
+
+        <!-- 阀门控制 -->
+        <div class="bg-white rounded-lg p-6 card-shadow">
+            <h2 class="text-lg font-semibold mb-4 flex items-center">
+                <i class="fa fa-toggle-on text-primary mr-2"></i>阀门控制
+            </h2>
+            <div class="flex gap-4">
+                <button id="valveClose" class="w-full bg-danger text-white px-4 py-2 rounded-lg btn-effect flex items-center justify-center">
+                    <i class="fa fa-times mr-2"></i>关闭阀门
+                </button>
+            </div>
+            <div id="valveResult" class="mt-4 p-4 rounded-lg hidden"></div>
+        </div>
+
+        <!-- 参数设置 -->
+        <div class="bg-white rounded-lg p-6 card-shadow md:col-span-2">
+            <h2 class="text-lg font-semibold mb-4 flex items-center">
+                <i class="fa fa-cog text-primary mr-2"></i>参数配置
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">服务器IP</label>
+                    <input type="text" id="serverIp" placeholder="如：8.8.8.8"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">服务器端口</label>
+                    <input type="number" id="serverPort" placeholder="如：1888"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">轮询间隔(秒)</label>
+                    <input type="number" id="pollInterval" placeholder="如：5" value="3"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">电磁阀类型</label>
+                    <select id="solenoidvalveType" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none">
+                        <option value="0">0: 常开</option>
+                        <option value="1">1: 常闭</option>
+                        <option value="2">2: 脉冲</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">报警器类型</label>
+                    <input type="number" id="gasAlarmType" placeholder="如：1"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">探测器数量</label>
+                    <input type="number" id="detectorNumber" placeholder="如：2"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">浓度报警阈值（用逗号分隔，7个数值）</label>
+                <input type="text" id="gasAlarmThreshold" placeholder="如：10,10,10,0,0,0,0"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none">
+            </div>
+            <button id="configSet" class="mt-4 bg-primary text-white px-6 py-2 rounded-lg btn-effect flex items-center">
+                <i class="fa fa-upload mr-2"></i>保存配置
+            </button>
+            <div id="configSetResult" class="mt-4 p-4 rounded-lg hidden"></div>
+        </div>
+
+        <!-- 固件升级 -->
+        <div class="bg-white rounded-lg p-6 card-shadow md:col-span-2">
+            <h2 class="text-lg font-semibold mb-4 flex items-center">
+                <i class="fa fa-refresh text-primary mr-2"></i>固件升级
+            </h2>
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">升级包URL</label>
+                    <input type="text" id="upgradeUrl"
+                           placeholder="http://47.104.250.225/upgrade/FN-RTU_V1.0.2.bin"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus outline-none">
+                </div>
+                <div class="flex items-end">
+                    <button id="startUpgrade" class="bg-warning text-white px-6 py-2 rounded-lg btn-effect flex items-center">
+                        <i class="fa fa-play mr-2"></i>开始升级
+                    </button>
+                </div>
+            </div>
+            <div class="mt-4">
+                <div class="flex justify-between mb-1">
+                    <span class="text-sm text-gray-600">升级进度：</span>
+                    <span id="upgradeProgressText" class="text-sm font-medium">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="upgradeProgressBar" class="bg-secondary h-2.5 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+            <div id="upgradeResult" class="mt-4 p-4 rounded-lg hidden"></div>
+        </div>
+    </div>
+
+    <!-- 消息日志 -->
+    <div class="bg-white rounded-lg p-6 card-shadow">
+        <h2 class="text-lg font-semibold mb-4 flex items-center">
+            <i class="fa fa-history text-primary mr-2"></i>操作日志
+        </h2>
+        <div id="logContainer" class="h-60 overflow-y-auto p-3 bg-light rounded-lg text-sm">
+            <div class="text-gray-500 italic">等待操作...</div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // 基础配置 - 从Redis获取数据的API地址
+    const REDIS_API_URL = 'http://47.104.98.214:9081/cmd';
+    const API_BASE_URL = 'http://47.104.98.214:9081/cmd'; // 主API地址
+    let pollIntervalId = null;
+    let currentPollInterval = 3000; // 默认3秒轮询一次
+
+    // DOM元素
+    const elements = {
+        imei: document.getElementById('imei'),
+        connectionStatus: document.getElementById('connectionStatus'),
+        configGet: document.getElementById('configGet'),
+        configResult: document.getElementById('configResult'),
+        valveClose: document.getElementById('valveClose'),
+        valveResult: document.getElementById('valveResult'),
+        configSet: document.getElementById('configSet'),
+        configSetResult: document.getElementById('configSetResult'),
+        startUpgrade: document.getElementById('startUpgrade'),
+        upgradeUrl: document.getElementById('upgradeUrl'),
+        upgradeProgressBar: document.getElementById('upgradeProgressBar'),
+        upgradeProgressText: document.getElementById('upgradeProgressText'),
+        upgradeResult: document.getElementById('upgradeResult'),
+        startMonitor: document.getElementById('startMonitor'),
+        logContainer: document.getElementById('logContainer'),
+        realTimeData: document.getElementById('realTimeData'),
+        lastUpdateTime: document.getElementById('lastUpdateTime'),
+        deviceVersion: document.getElementById('deviceVersion'),
+        currentDeviceImei: document.getElementById('currentDeviceImei'),
+        pollInterval: document.getElementById('pollInterval')
+    };
+
+    // 工具函数 - 添加日志
+    function addLog(message, isError = false) {
+        const logItem = document.createElement('div');
+        logItem.className = `mb-1 ${isError ? 'text-danger' : 'text-gray-700'}`;
+        logItem.innerHTML = `[${new Date().toLocaleTimeString()}] ${message}`;
+        elements.logContainer.appendChild(logItem);
+        elements.logContainer.scrollTop = elements.logContainer.scrollHeight;
+    }
+
+    // 工具函数 - 显示结果
+    function showResult(element, message, isSuccess = true) {
+        element.className = `mt-4 p-4 rounded-lg ${isSuccess ? 'bg-green-50 text-success border border-green-200' : 'bg-red-50 text-danger border border-red-200'}`;
+        element.innerHTML = `<i class="fa ${isSuccess ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-1"></i>${message}`;
+        element.classList.remove('hidden');
+    }
+
+    // 处理从Redis获取的设备数据
+    function handleDeviceReport(data) {
+        console.log(data.data.data.gas)
+        // 更新设备信息
+        elements.deviceVersion.textContent = data.data.data.ver || '未知';
+
+        // 处理时间戳
+        let updateTime;
+        try {
+            const timestamp = parseInt(data.data.data.time);
+            updateTime = new Date(timestamp * 1000).toLocaleString();
+        } catch (e) {
+            updateTime = new Date().toLocaleString();
+        }
+        elements.lastUpdateTime.textContent = updateTime;
+
+        // 清空现有数据
+        elements.realTimeData.innerHTML = '';
+
+        // 生成气体浓度卡片
+        data.data.data.gas.forEach((value, index) => {
+            // 确保值为数字类型
+            const gasValue = parseFloat(value);
+
+            // 处理可能的NaN值
+            if (isNaN(gasValue)) {
+                addLog(`气体探测器 ${index + 1} 数据无效: ${value}`, true);
+                return;
+            }
+
+            // 根据浓度值设置颜色标识
+            let colorClass = 'bg-success/10 text-success border-success/20';
+            if (gasValue > 0.05) {
+                colorClass = 'bg-danger/10 text-danger border-danger/20';
+            } else if (gasValue > 0.03) {
+                colorClass = 'bg-warning/10 text-warning border-warning/20';
+            }
+
+            const gasCard = document.createElement('div');
+            gasCard.className = `p-4 rounded-lg border ${colorClass} gas-indicator`;
+            gasCard.innerHTML = `
+                <h3 class="font-medium mb-2">气体探测器 ${index + 1}</h3>
+                <div class="text-2xl font-bold mb-1">${gasValue.toFixed(3)}</div>
+                <div class="text-xs text-gray-500">浓度值</div>
+            `;
+            elements.realTimeData.appendChild(gasCard);
+        });
+
+        // 更新连接状态
+        elements.connectionStatus.innerHTML = '<i class="fa fa-circle text-success mr-1"></i><span>数据同步中</span>';
+    }
+
+    // 从Redis获取数据
+    async function fetchDataFromRedis() {
+        const imei = elements.imei.value.trim();
+        if (!imei) {
+            addLog('请输入设备IMEI号', true);
+            return;
+        }
+
+        try {
+            const response = await fetch(`${REDIS_API_URL}/get?imei=${imei}`);
+
+            if (response.status === 204) {
+                // 没有新数据
+                addLog(`设备[${imei}]暂无新数据`);
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(`HTTP错误: ${response.status}`);
+            }
+
+            const data = await response.json();
+            if (data) {
+                handleDeviceReport(data);
+            }
+        } catch (error) {
+            addLog(`获取Redis数据失败: ${error.message}`, true);
+            elements.connectionStatus.innerHTML = '<i class="fa fa-circle text-warning mr-1"></i><span>数据获取失败</span>';
+        }
+    }
+
+    // 开始监控（启动轮询）
+    function startMonitoring() {
+        const imei = elements.imei.value.trim();
+        if (!imei) {
+            addLog('请输入设备IMEI号', true);
+            return;
+        }
+
+        // 停止现有轮询
+        if (pollIntervalId) {
+            clearInterval(pollIntervalId);
+        }
+
+        // 获取轮询间隔
+        const interval = parseInt(elements.pollInterval.value) * 1000 || 3000;
+        currentPollInterval = interval;
+
+        addLog(`开始监控设备[${imei}]，轮询间隔: ${interval/1000}秒`);
+        elements.startMonitor.innerHTML = '<i class="fa fa-stop mr-2"></i>停止监控';
+
+        // 立即执行一次，然后开始轮询
+        fetchDataFromRedis();
+        pollIntervalId = setInterval(fetchDataFromRedis, interval);
+    }
+
+    // 停止监控
+    function stopMonitoring() {
+        if (pollIntervalId) {
+            clearInterval(pollIntervalId);
+            pollIntervalId = null;
+            addLog('已停止监控');
+            elements.startMonitor.innerHTML = '<i class="fa fa-play mr-2"></i>开始监控';
+            elements.connectionStatus.innerHTML = '<i class="fa fa-circle text-gray-300 mr-1"></i><span>已停止</span>';
+        }
+    }
+
+    // 工具函数 - 发送请求
+    async function sendRequest(url, data = {}) {
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                mode: 'cors',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data),
+            });
+
+            let result;
+            try {
+                result = await response.json();
+            } catch (e) {
+                return { success: false, data: { msg: '后端返回格式错误' } };
+            }
+
+            return {
+                success: response.ok,
+                data: result || { msg: `请求失败（状态码：${response.status}）` }
+            };
+        } catch (error) {
+            return {
+                success: false,
+                data: { msg: `网络请求失败：${error.message}` }
+            };
+        }
+    }
+
+    // 工具函数 - 按钮状态管理
+    function withButtonLoading(button, handler) {
+        return async function() {
+            const originalHTML = button.innerHTML;
+            const wasDisabled = button.disabled;
+
+            button.disabled = true;
+            button.innerHTML = '<i class="fa fa-circle-o-notch loading mr-2"></i>处理中...';
+
+            try {
+                await handler.apply(this, arguments);
+            } finally {
+                button.disabled = wasDisabled;
+                button.innerHTML = originalHTML;
+            }
+        };
+    }
+
+    // 事件监听 - 开始/停止监控
+    elements.startMonitor.addEventListener('click', function() {
+        if (pollIntervalId) {
+            stopMonitoring();
+        } else {
+            startMonitoring();
+        }
+    });
+
+    // 事件监听 - 配置查询
+    elements.configGet.addEventListener('click', withButtonLoading(elements.configGet, async () => {
+        const imei = elements.imei.value.trim();
+        if (!imei) {
+            addLog('请输入设备IMEI号', true);
+            return;
+        }
+
+        addLog(`正在查询设备[${imei}]配置...`);
+        elements.configResult.classList.add('hidden');
+
+        const { success, data } = await sendRequest(`${API_BASE_URL}/ConfigGet`, { imei });
+
+        if (success && data.code === 200) {
+            elements.configResult.classList.remove('hidden');
+            elements.configResult.querySelector('pre').textContent = JSON.stringify(data.data, null, 2);
+            addLog(`配置查询成功：${data.msg || '获取配置完成'}`);
+
+            if (data.data) {
+                document.getElementById('serverIp').value = data.data.server_ip || '';
+                document.getElementById('serverPort').value = data.data.server_port || '';
+                document.getElementById('solenoidvalveType').value = data.data.solenoidvalve_type ?? 0;
+                document.getElementById('pollInterval').value = data.data.poll_interval || 3;
+                document.getElementById('gasAlarmType').value = data.data.gas_alarm_type || '';
+                document.getElementById('detectorNumber').value = data.data.detector_number || '';
+                document.getElementById('gasAlarmThreshold').value = data.data.gas_alarm_threshold
+                    ? data.data.gas_alarm_threshold.join(',')
+                    : '';
+            }
+        } else {
+            addLog(`配置查询失败：${data?.msg || '未知错误'}`, true);
+        }
+    }));
+
+    // 阀门控制 - 仅保留关闭功能
+    async function controlValve(status) {
+        const imei = elements.imei.value.trim();
+        if (!imei) {
+            addLog('请输入设备IMEI号', true);
+            return;
+        }
+
+        const action = status === 1 ? '打开' : '关闭';
+        addLog(`正在${action}设备[${imei}]阀门...`);
+        elements.valveResult.classList.add('hidden');
+
+        const { success, data } = await sendRequest(`${API_BASE_URL}/sendControl`, {
+            imei,
+            status
+        });
+
+        if (success && data.code === 200) {
+            showResult(elements.valveResult, data.msg || `阀门${action}成功`);
+            addLog(`阀门${action}成功：${data.msg || '操作完成'}`);
+        } else {
+            showResult(elements.valveResult, data?.msg || `阀门${action}失败`, false);
+            addLog(`阀门${action}失败：${data?.msg || '操作未完成'}`, true);
+        }
+    }
+
+    // 仅保留关闭阀门的事件监听
+    elements.valveClose.addEventListener('click', withButtonLoading(elements.valveClose, () => controlValve(0)));
+
+    // 参数配置提交
+    elements.configSet.addEventListener('click', withButtonLoading(elements.configSet, async () => {
+        const imei = elements.imei.value.trim();
+        if (!imei) {
+            addLog('请输入设备IMEI号', true);
+            return;
+        }
+
+        // 收集表单数据
+        const thresholdStr = document.getElementById('gasAlarmThreshold').value.trim();
+        const thresholds = thresholdStr ? thresholdStr.split(',').map(Number) : [];
+
+        const configData = {
+            imei,
+            server_ip: document.getElementById('serverIp').value.trim() || null,
+            server_port: document.getElementById('serverPort').value.trim() ? Number(document.getElementById('serverPort').value.trim()) : null,
+            solenoidvalve_type: Number(document.getElementById('solenoidvalveType').value),
+            poll_interval: document.getElementById('pollInterval').value.trim() ? Number(document.getElementById('pollInterval').value.trim()) : null,
+            gas_alarm_type: document.getElementById('gasAlarmType').value.trim() ? Number(document.getElementById('gasAlarmType').value.trim()) : null,
+            detector_number: document.getElementById('detectorNumber').value.trim() ? Number(document.getElementById('detectorNumber').value.trim()) : null,
+            gas_alarm_threshold: thresholds.length ? thresholds : null
+        };
+
+        addLog(`正在保存设备[${imei}]配置...`);
+        elements.configSetResult.classList.add('hidden');
+
+        const { success, data } = await sendRequest(`${API_BASE_URL}/ConfigSet`, configData);
+
+        if (success && data.code === 200) {
+            showResult(elements.configSetResult, data.msg || '配置保存成功');
+            addLog(`配置保存成功：${data.msg || '参数已更新'}`);
+
+            // 如果正在监控，更新轮询间隔
+            if (pollIntervalId) {
+                const newInterval = parseInt(document.getElementById('pollInterval').value) * 1000 || 3000;
+                if (newInterval !== currentPollInterval) {
+                    clearInterval(pollIntervalId);
+                    pollIntervalId = setInterval(fetchDataFromRedis, newInterval);
+                    currentPollInterval = newInterval;
+                    addLog(`轮询间隔已更新为${newInterval/1000}秒`);
+                }
+            }
+        } else {
+            showResult(elements.configSetResult, data?.msg || '配置保存失败', false);
+            addLog(`配置保存失败：${data?.msg || '参数更新失败'}`, true);
+        }
+    }));
+
+    // 固件升级
+    elements.startUpgrade.addEventListener('click', withButtonLoading(elements.startUpgrade, async () => {
+        const imei = elements.imei.value.trim();
+        const url = "http://47.104.250.225/upgrade/FN-RTU_V1.0.2.bin";
+
+        if (!imei) {
+            addLog('请输入设备IMEI号', true);
+            return;
+        }
+        if (!url) {
+            addLog('请输入升级包URL', true);
+            return;
+        }
+
+        // 重置进度
+        elements.upgradeProgressBar.style.width = '0%';
+        elements.upgradeProgressText.textContent = '0%';
+        elements.upgradeResult.classList.add('hidden');
+
+        addLog(`正在启动设备[${imei}]固件升级...`);
+
+        const { success, data } = await sendRequest(`${API_BASE_URL}/upgrade`, {
+            imei,
+            data: url
+        });
+
+        if (success && data.code === 200) {
+            showResult(elements.upgradeResult, data.msg || '升级指令发送成功');
+            addLog(`升级指令发送成功：${data.msg || '等待设备响应'}`);
+
+            // 轮询升级进度
+            let pollUpgradeProgress = setInterval(async () => {
+                try {
+                    const { success: progressSuccess, data: progressData } = await sendRequest(`${API_BASE_URL}/upgrade/progress`, { imei });
+
+                    if (progressSuccess && progressData.code === 200) {
+                        const progress = progressData.data || 0;
+                        elements.upgradeProgressBar.style.width = `${progress}%`;
+                        elements.upgradeProgressText.textContent = `${progress}%`;
+
+                        if (progress % 20 === 0 && progress > 0) {
+                            addLog(`设备[${imei}]升级进度: ${progress}%`);
+                        }
+
+                        if (progress >= 100) {
+                            clearInterval(pollUpgradeProgress);
+                            showResult(elements.upgradeResult, '固件升级完成');
+                            addLog(`设备[${imei}]固件升级完成`);
+                        }
+                    } else {
+                        addLog(`获取升级进度失败：${progressData?.msg || '未知状态'}`, true);
+                    }
+                } catch (error) {
+                    addLog(`升级进度查询异常：${error.message}`, true);
+                }
+            }, 3000);
+        } else {
+            showResult(elements.upgradeResult, data?.msg || '升级指令发送失败', false);
+            addLog(`升级指令发送失败：${data?.msg || '请求被拒绝'}`, true);
+        }
+    }));
+
+    // 页面加载初始化
+    window.addEventListener('load', () => {
+        addLog('页面加载完成，准备就绪');
+        // 自动填充固定IMEI
+        elements.imei.value = '860843080905682';
+        elements.imei.readOnly = true;
+    });
+</script>
+</body>
+</html>

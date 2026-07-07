@@ -1,0 +1,27 @@
+-- ===================================================
+-- ${functionName} 菜单及按钮权限 SQL
+-- 生成时间：${datetime}
+-- 权限前缀：${permissionPrefix}
+-- ===================================================
+
+-- 1. 菜单
+INSERT INTO `system_menu`
+    (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`,
+     `status`, `visible`, `keep_alive`, `always_show`, `platform`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `iframe`)
+VALUES
+    ('${functionName}', '', 2, 1, ${parentMenuId}, '${businessName}', '', '${moduleName}/${businessName}/index', '${ClassName}',
+     0, b'1', b'1', b'1', '0', '1', NOW(), '1', NOW(), b'0', b'0');
+
+-- 获取刚插入的菜单ID（请手动替换下方 @menuId 为实际值，或使用 LAST_INSERT_ID()）
+SET @menuId = LAST_INSERT_ID();
+
+-- 2. 按钮权限
+INSERT INTO `raone_upper`.`system_menu`
+    (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`,
+     `status`, `visible`, `keep_alive`, `always_show`, `platform`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `iframe`)
+VALUES
+    ('${functionName}查询', '${permissionPrefix}:query',   3, 1, @menuId, '', '', '', '', 0, b'1', b'1', b'1', '0', '1', NOW(), '1', NOW(), b'0', b'0'),
+    ('${functionName}新增', '${permissionPrefix}:create',  3, 2, @menuId, '', '', '', '', 0, b'1', b'1', b'1', '0', '1', NOW(), '1', NOW(), b'0', b'0'),
+    ('${functionName}修改', '${permissionPrefix}:update',  3, 3, @menuId, '', '', '', '', 0, b'1', b'1', b'1', '0', '1', NOW(), '1', NOW(), b'0', b'0'),
+    ('${functionName}删除', '${permissionPrefix}:delete',  3, 4, @menuId, '', '', '', '', 0, b'1', b'1', b'1', '0', '1', NOW(), '1', NOW(), b'0', b'0'),
+    ('${functionName}导出', '${permissionPrefix}:export',  3, 5, @menuId, '', '', '', '', 0, b'1', b'1', b'1', '0', '1', NOW(), '1', NOW(), b'0', b'0');

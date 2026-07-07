@@ -1,0 +1,55 @@
+package ${packageName}.service;
+
+import ${packageName}.domain.${ClassName};
+#if($table.crud || $table.sub)
+import ${basePackage}.common.core.page.TableDataInfo;
+import ${basePackage}.common.core.domain.PageQuery;
+#end
+
+import java.util.List;
+
+/**
+ * ${functionName} Service接口
+ *
+ * @author ${author}
+ * @date ${datetime}
+ */
+public interface I${ClassName}Service {
+
+#if($table.crud || $table.sub)
+    /**
+     * 分页查询${functionName}
+     */
+    TableDataInfo<${ClassName}> queryPageList(${ClassName} entity, PageQuery pageQuery);
+#end
+
+    /**
+     * 查询${functionName}列表
+     */
+    List<${ClassName}> queryList(${ClassName} entity);
+
+    /**
+     * 根据ID查询${functionName}
+     */
+    ${ClassName} queryById(Long id);
+
+    /**
+     * 新增${functionName}
+     */
+    Boolean insert(${ClassName} entity);
+
+    /**
+     * 修改${functionName}
+     */
+    Boolean update(${ClassName} entity);
+
+    /**
+     * 删除${functionName}
+     */
+    Boolean deleteById(Long id);
+
+    /**
+     * 批量删除${functionName}
+     */
+    Boolean deleteByIds(List<Long> ids);
+}

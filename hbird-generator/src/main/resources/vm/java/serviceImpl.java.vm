@@ -1,0 +1,97 @@
+package ${packageName}.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+#if($table.crud || $table.sub)
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import ${basePackage}.common.core.page.TableDataInfo;
+import ${basePackage}.common.core.domain.PageQuery;
+#end
+import ${basePackage}.common.utils.StringUtils;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import ${packageName}.domain.${ClassName};
+import ${packageName}.mapper.${ClassName}Mapper;
+import ${packageName}.service.I${ClassName}Service;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * ${functionName} Service实现
+ *
+ * @author ${author}
+ * @date ${datetime}
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ${ClassName}ServiceImpl implements I${ClassName}Service {
+
+    private final ${ClassName}Mapper baseMapper;
+
+#if($table.crud || $table.sub)
+    @Override
+    public TableDataInfo<${ClassName}> queryPageList(${ClassName} entity, PageQuery pageQuery) {
+        LambdaQueryWrapper<${ClassName}> lqw = buildQueryWrapper(entity);
+        Page<${ClassName}> result = baseMapper.selectPage(pageQuery.build(), lqw);
+        return TableDataInfo.build(result);
+    }
+#end
+
+    @Override
+    public List<${ClassName}> queryList(${ClassName} entity) {
+        return baseMapper.selectList(buildQueryWrapper(entity));
+    }
+
+    @Override
+    public ${ClassName} queryById(Long id) {
+        return baseMapper.selectById(id);
+    }
+
+    @Override
+    public Boolean insert(${ClassName} entity) {
+        return baseMapper.insert(entity) > 0;
+    }
+
+    @Override
+    public Boolean update(${ClassName} entity) {
+        return baseMapper.updateById(entity) > 0;
+    }
+
+    @Override
+    public Boolean deleteById(Long id) {
+        return baseMapper.deleteById(id) > 0;
+    }
+
+    @Override
+    public Boolean deleteByIds(List<Long> ids) {
+        return baseMapper.deleteBatchIds(ids) > 0;
+    }
+
+    private LambdaQueryWrapper<${ClassName}> buildQueryWrapper(${ClassName} entity) {
+        LambdaQueryWrapper<${ClassName}> lqw = Wrappers.lambdaQuery();
+#foreach($column in $columns)
+#if($column.query)
+#set($queryType=$column.queryType)
+#set($javaField=$column.javaField)
+#set($javaType=$column.javaType)
+#set($AttrName=$column.javaField.substring(0,1).toUpperCase() + ${column.javaField.substring(1)})
+#set($mpMethod=$column.queryType.toLowerCase())
+#if($queryType == "BETWEEN")
+        lqw.between(entity.getParams() != null && entity.getParams().get("begin${AttrName}") != null
+                && entity.getParams().get("end${AttrName}") != null,
+            ${ClassName}::get${AttrName},
+            entity.getParams() != null ? entity.getParams().get("begin${AttrName}") : null,
+            entity.getParams() != null ? entity.getParams().get("end${AttrName}") : null);
+#elseif($javaType == "String")
+        lqw.$mpMethod(StringUtils.isNotBlank(entity.get${AttrName}()), ${ClassName}::get${AttrName}, entity.get${AttrName}());
+#else
+        lqw.$mpMethod(entity.get${AttrName}() != null, ${ClassName}::get${AttrName}, entity.get${AttrName}());
+#end
+#end
+#end
+        return lqw;
+    }
+}
