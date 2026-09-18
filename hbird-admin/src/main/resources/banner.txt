@@ -1,4 +1,3 @@
-```text
 ${AnsiColor.BRIGHT_CYAN}
 ██╗  ██╗██████╗ ██╗██████╗ ██████╗
 ██║  ██║██╔══██╗██║██╔══██╗██╔══██╗
@@ -10,7 +9,7 @@ ${AnsiColor.BRIGHT_CYAN}
 ${AnsiColor.BRIGHT_GREEN}
     HBird Platform
 
-${AnsiColor.BRIGHT_YELLOW}
+${AnsiColor.BRIGHT_GREEN}
 ------------------------------------------------------------
  Application : ${project.artifactId}
  Version     : ${project.version}
@@ -19,4 +18,3 @@ ${AnsiColor.BRIGHT_YELLOW}
  Java        : ${java.version}
  Encoding    : ${project.build.sourceEncoding}
 ------------------------------------------------------------
-```
